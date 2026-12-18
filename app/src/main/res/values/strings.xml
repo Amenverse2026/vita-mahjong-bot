@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Vita Mahjong Bot</string>
+    <string name="settings_title">Bot Settings</string>
+    <string name="accessibility_service_label">Vita Mahjong Auto-Tapper</string>
+    <string name="accessibility_service_description">Allows Vita Mahjong Bot to tap matching tiles and reveal hidden tiles autonomously on your screen.</string>
+    <string name="notification_channel_name">Vita Mahjong Bot Service</string>
+    <string name="notification_title">Vita Mahjong Bot Active</string>
+    <string name="notification_text">Ready to scan and play Vita Mahjong.</string>
+</resources>

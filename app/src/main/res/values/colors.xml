@@ -1,0 +1,12 @@
+<resources>
+    <color name="primary">#1E6B52</color>
+    <color name="primary_dark">#144A38</color>
+    <color name="accent">#D4A843</color>
+    <color name="surface_dark">#121614</color>
+    <color name="card_dark">#1C2420</color>
+    <color name="text_primary">#F2F5F3</color>
+    <color name="text_secondary">#A3B2AA</color>
+    <color name="status_ok">#34C759</color>
+    <color name="status_warn">#FF9F0A</color>
+    <color name="status_err">#FF453A</color>
+</resources>
