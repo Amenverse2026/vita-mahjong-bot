@@ -116,7 +116,7 @@ class OverlayController(
             tvStatus?.text = state.statusMessage
             tvStats?.text = "${state.pairsCleared} pairs • ${state.tilesDetected} tiles"
             btnStartPause?.text = when (state.status) {
-                BotStatus.PLAYING, BotStatus.SCANNING -> "Pause"
+                BotStatus.PLAYING, BotStatus.SCANNING, BotStatus.WAITING_FOR_AD -> "Pause"
                 BotStatus.PAUSED, BotStatus.WAITING_FOR_USER -> "Resume"
                 else -> "Start"
             }
