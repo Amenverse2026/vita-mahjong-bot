@@ -142,11 +142,14 @@ class MahjongSolverTest {
     private fun unitSignature(sign: Float): TileSignature {
         val gSize = TileSignature.GRAY_W * TileSignature.GRAY_H
         val gNorm = sqrt(gSize.toDouble()).toFloat()
-        val gray = FloatArray(gSize) { i -> sign * (if (i % 2 == 0) 1f else -1f) / gNorm }
+        val gray = FloatArray(gSize) { i ->
+            val y = i / TileSignature.GRAY_W
+            sign * (if (y < TileSignature.GRAY_H / 2) 1f else -1f) / gNorm
+        }
 
         val cSize = TileSignature.COLOR_W * TileSignature.COLOR_H * 3
         val cNorm = sqrt(cSize.toDouble()).toFloat()
-        val color = FloatArray(cSize) { i -> sign * (if (i % 3 == 0) 1f else -0.5f) / cNorm }
+        val color = FloatArray(cSize) { i -> sign * (if (i < cSize / 2) 1f else -1f) / cNorm }
 
         val hist = FloatArray(TileSignature.HIST_SIZE)
         if (sign > 0f) {
