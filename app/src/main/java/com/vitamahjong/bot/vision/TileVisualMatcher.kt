@@ -4,10 +4,23 @@ import com.vitamahjong.bot.model.TileSignature
 import org.opencv.core.Mat
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+
+data class TileFaceStats(
+    val avgBrightness: Double,
+    val avgSaturation: Double,
+    val bgBrightness: Double,
+    val bgSaturation: Double,
+    val ivoryRatio: Double
+)
+
+enum class VisualTileState {
+    FREE_FACE_UP,
+    DIMMED_BLOCKED,
+    FACE_DOWN_HIDDEN
+}
 
 object TileVisualMatcher {
 
@@ -70,7 +83,7 @@ object TileVisualMatcher {
                 val h = px[0]
                 val s = px[1]
                 val v = px[2]
-                val weight = if (s < 35 && v > 175) 0.15f else 1.0f
+                val weight = if (s < 35 && v > 165) 0.15f else 1.0f
                 val hBin = ((h / 180.0) * TileSignature.H_BINS).toInt().coerceIn(0, TileSignature.H_BINS - 1)
                 val sBin = ((s / 256.0) * TileSignature.S_BINS).toInt().coerceIn(0, TileSignature.S_BINS - 1)
                 val vBin = ((v / 256.0) * TileSignature.V_BINS).toInt().coerceIn(0, TileSignature.V_BINS - 1)
@@ -107,6 +120,79 @@ object TileVisualMatcher {
 
         val combined = 0.60f * ncc + 0.25f * colorSim + 0.15f * histSim
         return combined.coerceIn(0f, 1f)
+    }
+
+    fun computeFaceStats(tileRgba: Mat): TileFaceStats? {
+        if (tileRgba.rows() < 10 || tileRgba.cols() < 10) return null
+
+        val insetX = (tileRgba.cols() * 0.18).toInt().coerceAtLeast(1)
+        val insetY = (tileRgba.rows() * 0.18).toInt().coerceAtLeast(1)
+        val endX = (tileRgba.cols() - insetX).coerceAtLeast(insetX + 2)
+        val endY = (tileRgba.rows() - insetY).coerceAtLeast(insetY + 2)
+        val inner = tileRgba.submat(insetY, endY, insetX, endX)
+
+        val rgb = Mat()
+        Imgproc.cvtColor(inner, rgb, Imgproc.COLOR_RGBA2RGB)
+        val hsv = Mat()
+        Imgproc.cvtColor(rgb, hsv, Imgproc.COLOR_RGB2HSV)
+
+        var total = 0
+        var ivoryCount = 0
+        var sumSat = 0.0
+        var sumVal = 0.0
+        val vals = ArrayList<Double>()
+        val sats = ArrayList<Double>()
+
+        for (y in 0 until hsv.rows() step 2) {
+            for (x in 0 until hsv.cols() step 2) {
+                val px = hsv.get(y, x)
+                val s = px[1]
+                val v = px[2]
+                sumSat += s
+                sumVal += v
+                vals.add(v)
+                sats.add(s)
+                if (v >= 175 && s <= 65) {
+                    ivoryCount++
+                }
+                total++
+            }
+        }
+
+        inner.release()
+        rgb.release()
+        hsv.release()
+
+        if (total == 0) return null
+
+        vals.sort()
+        sats.sort()
+        val bgBrightness = vals[(vals.size * 0.80).toInt().coerceIn(0, vals.lastIndex)]
+        val bgSaturation = sats[(sats.size * 0.25).toInt().coerceIn(0, sats.lastIndex)]
+
+        return TileFaceStats(
+            avgBrightness = sumVal / total,
+            avgSaturation = sumSat / total,
+            bgBrightness = bgBrightness,
+            bgSaturation = bgSaturation,
+            ivoryRatio = ivoryCount.toDouble() / total
+        )
+    }
+
+    fun classifyTileState(stats: TileFaceStats, boardBrightRef: Double): VisualTileState {
+        if (stats.bgSaturation > 65.0 || stats.avgSaturation > 95.0) {
+            return VisualTileState.FACE_DOWN_HIDDEN
+        }
+        if (stats.bgBrightness < 95.0) {
+            return VisualTileState.FACE_DOWN_HIDDEN
+        }
+        if (boardBrightRef >= 180.0 && stats.bgBrightness < boardBrightRef * 0.88) {
+            return VisualTileState.DIMMED_BLOCKED
+        }
+        if (stats.bgBrightness < 185.0 && stats.ivoryRatio < 0.25) {
+            return VisualTileState.DIMMED_BLOCKED
+        }
+        return VisualTileState.FREE_FACE_UP
     }
 
     private fun maxShiftedNcc(a: FloatArray, b: FloatArray, w: Int, h: Int): Float {
@@ -165,50 +251,5 @@ object TileVisualMatcher {
         var s = 0f
         for (i in 0 until n) s += min(a[i], b[i])
         return s.coerceIn(0f, 1f)
-    }
-
-    fun isLikelyFaceDown(tileRgba: Mat): Boolean {
-        if (tileRgba.rows() < 10 || tileRgba.cols() < 10) return false
-
-        val insetX = (tileRgba.cols() * 0.18).toInt().coerceAtLeast(1)
-        val insetY = (tileRgba.rows() * 0.18).toInt().coerceAtLeast(1)
-        val endX = (tileRgba.cols() - insetX).coerceAtLeast(insetX + 2)
-        val endY = (tileRgba.rows() - insetY).coerceAtLeast(insetY + 2)
-        val inner = tileRgba.submat(insetY, endY, insetX, endX)
-
-        val rgb = Mat()
-        Imgproc.cvtColor(inner, rgb, Imgproc.COLOR_RGBA2RGB)
-        val hsv = Mat()
-        Imgproc.cvtColor(rgb, hsv, Imgproc.COLOR_RGB2HSV)
-
-        var total = 0
-        var ivoryCount = 0
-        var sumSat = 0.0
-        var sumVal = 0.0
-
-        for (y in 0 until hsv.rows() step 2) {
-            for (x in 0 until hsv.cols() step 2) {
-                val px = hsv.get(y, x)
-                val s = px[1]
-                val v = px[2]
-                sumSat += s
-                sumVal += v
-                if (v >= 175 && s <= 65) {
-                    ivoryCount++
-                }
-                total++
-            }
-        }
-
-        inner.release()
-        rgb.release()
-        hsv.release()
-
-        if (total == 0) return false
-        val ivoryRatio = ivoryCount.toDouble() / total
-        val avgSat = sumSat / total
-        val avgVal = sumVal / total
-
-        return ivoryRatio < 0.24 || (avgVal < 135.0 && abs(avgSat) > 25.0) || avgSat > 95.0
     }
 }
