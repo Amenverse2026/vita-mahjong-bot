@@ -149,26 +149,38 @@ class MahjongSolverTest {
             avgSaturation = 22.0,
             bgBrightness = 238.0,
             bgSaturation = 14.0,
-            ivoryRatio = 0.72
+            ivoryRatio = 0.72,
+            greenBackRatio = 0.0
         )
         val dimmedBlockedTile = TileFaceStats(
             avgBrightness = 158.0,
             avgSaturation = 20.0,
             bgBrightness = 172.0,
             bgSaturation = 15.0,
-            ivoryRatio = 0.05
+            ivoryRatio = 0.05,
+            greenBackRatio = 0.0
         )
-        val coloredFaceDownBack = TileFaceStats(
-            avgBrightness = 140.0,
+        val greenFaceDownBack = TileFaceStats(
+            avgBrightness = 165.0,
+            avgSaturation = 180.0,
+            bgBrightness = 175.0,
+            bgSaturation = 175.0,
+            ivoryRatio = 0.0,
+            greenBackRatio = 0.85
+        )
+        val goldSpecialTile = TileFaceStats(
+            avgBrightness = 220.0,
             avgSaturation = 135.0,
-            bgBrightness = 160.0,
+            bgBrightness = 232.0,
             bgSaturation = 120.0,
-            ivoryRatio = 0.0
+            ivoryRatio = 0.05,
+            greenBackRatio = 0.0
         )
 
         assertEquals(VisualTileState.FREE_FACE_UP, TileVisualMatcher.classifyTileState(freeTile, boardBrightRef))
         assertEquals(VisualTileState.DIMMED_BLOCKED, TileVisualMatcher.classifyTileState(dimmedBlockedTile, boardBrightRef))
-        assertEquals(VisualTileState.FACE_DOWN_HIDDEN, TileVisualMatcher.classifyTileState(coloredFaceDownBack, boardBrightRef))
+        assertEquals(VisualTileState.FACE_DOWN_HIDDEN, TileVisualMatcher.classifyTileState(greenFaceDownBack, boardBrightRef))
+        assertEquals(VisualTileState.FREE_FACE_UP, TileVisualMatcher.classifyTileState(goldSpecialTile, boardBrightRef))
     }
 
     private fun unitSignature(sign: Float): TileSignature {
