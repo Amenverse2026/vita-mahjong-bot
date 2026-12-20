@@ -83,6 +83,13 @@ class DebugOverlayView(context: Context) : View(context) {
                 best.second.centerY.toFloat(),
                 bestMovePaint
             )
+            val pct = (best.matchConfidence * 100).toInt()
+            canvas.drawText(
+                "${pct}%",
+                (best.first.centerX + best.second.centerX) / 2f,
+                (best.first.centerY + best.second.centerY) / 2f - 8f,
+                labelPaint
+            )
         }
     }
 }
