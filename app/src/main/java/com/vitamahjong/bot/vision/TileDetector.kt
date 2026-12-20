@@ -29,8 +29,9 @@ class TileDetector {
         val height = screenBitmap.height
         if (width <= 0 || height <= 0) return emptyList()
 
-        val roiTop = (height * 0.11f).toInt()
-        val roiBottom = (height * 0.85f).toInt()
+        // Exclude top HUD + wooden match tray (~22%) and bottom Shuffle/Hint/Undo bar (~84%)
+        val roiTop = (height * 0.22f).toInt()
+        val roiBottom = (height * 0.84f).toInt()
         val roiHeight = roiBottom - roiTop
         if (roiHeight <= 0) return emptyList()
 
