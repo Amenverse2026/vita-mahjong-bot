@@ -22,6 +22,20 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:text="Match similarity threshold (0.50 - 0.95)"
+            android:textColor="@color/text_secondary" />
+
+        <EditText
+            android:id="@+id/etMatchThreshold"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="numberDecimal"
+            android:textColor="@color/text_primary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:text="Delay between moves (ms)"
             android:textColor="@color/text_secondary" />
 
@@ -88,6 +102,100 @@
             android:inputType="number"
             android:textColor="@color/text_primary" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Help Button Positions (% of screen width, height)"
+            android:textColor="@color/accent"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+            <EditText
+                android:id="@+id/etShuffleX"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Shuffle X (0.24)"
+                android:inputType="numberDecimal"
+                android:textColor="@color/text_primary" />
+            <EditText
+                android:id="@+id/etShuffleY"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:hint="Shuffle Y (0.91)"
+                android:inputType="numberDecimal"
+                android:textColor="@color/text_primary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <EditText
+                android:id="@+id/etHintX"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Hint X (0.50)"
+                android:inputType="numberDecimal"
+                android:textColor="@color/text_primary" />
+            <EditText
+                android:id="@+id/etHintY"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:hint="Hint Y (0.91)"
+                android:inputType="numberDecimal"
+                android:textColor="@color/text_primary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <EditText
+                android:id="@+id/etUndoX"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Undo X (0.76)"
+                android:inputType="numberDecimal"
+                android:textColor="@color/text_primary" />
+            <EditText
+                android:id="@+id/etUndoY"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:hint="Undo Y (0.91)"
+                android:inputType="numberDecimal"
+                android:textColor="@color/text_primary" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Ad wait timeout after Shuffle (seconds)"
+            android:textColor="@color/text_secondary" />
+
+        <EditText
+            android:id="@+id/etAdTimeout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number"
+            android:textColor="@color/text_primary" />
+
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/swDebugOverlay"
             android:layout_width="match_parent"
@@ -110,6 +218,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Automatic Shuffle usage"
+            android:textColor="@color/text_primary" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/swShuffleAd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Shuffle shows an ad (wait for ad to finish)"
             android:textColor="@color/text_primary" />
 
         <androidx.appcompat.widget.SwitchCompat
