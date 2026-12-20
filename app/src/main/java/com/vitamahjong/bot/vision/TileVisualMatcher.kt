@@ -13,7 +13,8 @@ data class TileFaceStats(
     val avgSaturation: Double,
     val bgBrightness: Double,
     val bgSaturation: Double,
-    val ivoryRatio: Double
+    val ivoryRatio: Double,
+    val greenBackRatio: Double = 0.0
 )
 
 enum class VisualTileState {
@@ -138,6 +139,7 @@ object TileVisualMatcher {
 
         var total = 0
         var ivoryCount = 0
+        var greenBackCount = 0
         var sumSat = 0.0
         var sumVal = 0.0
         val vals = ArrayList<Double>()
@@ -146,6 +148,7 @@ object TileVisualMatcher {
         for (y in 0 until hsv.rows() step 2) {
             for (x in 0 until hsv.cols() step 2) {
                 val px = hsv.get(y, x)
+                val h = px[0]
                 val s = px[1]
                 val v = px[2]
                 sumSat += s
@@ -154,6 +157,9 @@ object TileVisualMatcher {
                 sats.add(s)
                 if (v >= 175 && s <= 65) {
                     ivoryCount++
+                }
+                if (h in 35.0..92.0 && s >= 90.0 && v >= 70.0) {
+                    greenBackCount++
                 }
                 total++
             }
@@ -175,12 +181,13 @@ object TileVisualMatcher {
             avgSaturation = sumSat / total,
             bgBrightness = bgBrightness,
             bgSaturation = bgSaturation,
-            ivoryRatio = ivoryCount.toDouble() / total
+            ivoryRatio = ivoryCount.toDouble() / total,
+            greenBackRatio = greenBackCount.toDouble() / total
         )
     }
 
     fun classifyTileState(stats: TileFaceStats, boardBrightRef: Double): VisualTileState {
-        if (stats.bgSaturation > 65.0 || stats.avgSaturation > 95.0) {
+        if (stats.greenBackRatio > 0.45) {
             return VisualTileState.FACE_DOWN_HIDDEN
         }
         if (stats.bgBrightness < 95.0) {
@@ -189,7 +196,7 @@ object TileVisualMatcher {
         if (boardBrightRef >= 180.0 && stats.bgBrightness < boardBrightRef * 0.88) {
             return VisualTileState.DIMMED_BLOCKED
         }
-        if (stats.bgBrightness < 185.0 && stats.ivoryRatio < 0.25) {
+        if (stats.bgBrightness < 185.0 && stats.ivoryRatio < 0.25 && stats.avgSaturation < 90.0) {
             return VisualTileState.DIMMED_BLOCKED
         }
         return VisualTileState.FREE_FACE_UP
