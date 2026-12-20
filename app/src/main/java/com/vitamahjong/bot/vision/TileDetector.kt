@@ -1,8 +1,8 @@
 package com.vitamahjong.bot.vision
 
 import android.graphics.Bitmap
-import android.graphics.Rect
 import com.vitamahjong.bot.model.DetectedTile
+import com.vitamahjong.bot.model.TileBounds
 import com.vitamahjong.bot.model.TileVisibility
 import org.opencv.android.Utils
 import org.opencv.core.Core
@@ -18,7 +18,7 @@ import kotlin.math.min
 class TileDetector {
 
     data class RawTileCandidate(
-        val bounds: Rect,
+        val bounds: TileBounds,
         val visibility: TileVisibility,
         val brightness: Double,
         val visualHash: Long
@@ -29,6 +29,7 @@ class TileDetector {
         val height = screenBitmap.height
         if (width <= 0 || height <= 0) return emptyList()
 
+        // Playable board region (excludes top HUD and bottom Hint/Shuffle/Undo bar)
         val roiTop = (height * 0.11f).toInt()
         val roiBottom = (height * 0.85f).toInt()
         val roiHeight = roiBottom - roiTop
@@ -84,13 +85,14 @@ class TileDetector {
             val areaRatio = Imgproc.contourArea(contour) / (w * h)
             if (areaRatio < 0.65) continue
 
-            val absRect = Rect(
+            val absRect = TileBounds(
                 bounding.x,
                 bounding.y + roiTop,
                 bounding.x + bounding.width,
                 bounding.y + bounding.height + roiTop
             )
 
+            // Deduplicate near-identical overlapping contours
             val isDuplicate = rawCandidates.any { existing ->
                 iou(existing.bounds, absRect) > 0.72f
             }
@@ -121,6 +123,7 @@ class TileDetector {
             )
         }
 
+        // Release OpenCV Mats
         fullMat.release()
         boardMat.release()
         gray.release()
@@ -134,6 +137,10 @@ class TileDetector {
         return analyzeGeometryAndSelectability(rawCandidates)
     }
 
+    /**
+     * Determines overlap (covered by upper tile) and left/right side blocking.
+     * Selection rule: Not covered && (Left open || Right open).
+     */
     private fun analyzeGeometryAndSelectability(
         candidates: List<RawTileCandidate>
     ): List<DetectedTile> {
@@ -142,6 +149,7 @@ class TileDetector {
         val medianW = candidates.map { it.bounds.width() }.sorted()[candidates.size / 2].toFloat()
         val medianH = candidates.map { it.bounds.height() }.sorted()[candidates.size / 2].toFloat()
 
+        // First pass: estimate covered tiles.
         val coveredFlags = BooleanArray(candidates.size)
         val layerEstimates = IntArray(candidates.size)
 
@@ -168,6 +176,7 @@ class TileDetector {
             }
         }
 
+        // Second pass: left/right blocking among non-covered tiles at the same layer
         return candidates.mapIndexed { idx, c ->
             val rect = c.bounds
             var leftBlocked = false
@@ -238,7 +247,7 @@ class TileDetector {
         return hash
     }
 
-    private fun intersectionArea(a: Rect, b: Rect): Int {
+    private fun intersectionArea(a: TileBounds, b: TileBounds): Int {
         val left = max(a.left, b.left)
         val top = max(a.top, b.top)
         val right = min(a.right, b.right)
@@ -246,7 +255,7 @@ class TileDetector {
         return max(0, right - left) * max(0, bottom - top)
     }
 
-    private fun iou(a: Rect, b: Rect): Float {
+    private fun iou(a: TileBounds, b: TileBounds): Float {
         val inter = intersectionArea(a, b).toFloat()
         if (inter <= 0f) return 0f
         val union = (a.width() * a.height() + b.width() * b.height() - inter)

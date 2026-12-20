@@ -2,6 +2,7 @@ package com.vitamahjong.bot.solver
 
 import com.vitamahjong.bot.model.BoardSnapshot
 import com.vitamahjong.bot.model.DetectedTile
+import com.vitamahjong.bot.model.TileBounds
 import com.vitamahjong.bot.model.TileMove
 import com.vitamahjong.bot.model.TileVisibility
 import kotlin.math.abs
@@ -126,7 +127,7 @@ class MahjongSolver {
         }
     }
 
-    private fun rectsOverlap(a: android.graphics.Rect, b: android.graphics.Rect): Boolean {
+    private fun rectsOverlap(a: TileBounds, b: TileBounds): Boolean {
         val xOverlap = min(a.right, b.right) - kotlin.math.max(a.left, b.left)
         val yOverlap = min(a.bottom, b.bottom) - kotlin.math.max(a.top, b.top)
         return xOverlap > 0 && yOverlap > 0

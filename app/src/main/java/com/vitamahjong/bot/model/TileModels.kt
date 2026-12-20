@@ -2,6 +2,19 @@ package com.vitamahjong.bot.model
 
 import android.graphics.Rect
 
+data class TileBounds(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int
+) {
+    fun width(): Int = right - left
+    fun height(): Int = bottom - top
+    fun centerX(): Int = (left + right) / 2
+    fun centerY(): Int = (top + bottom) / 2
+    fun toAndroidRect(): Rect = Rect(left, top, right, bottom)
+}
+
 enum class TileSuit {
     CHARACTER,
     BAMBOO,
@@ -39,7 +52,7 @@ data class TileIdentity(
 
 data class DetectedTile(
     val id: Int,
-    val bounds: Rect,
+    val bounds: TileBounds,
     val layer: Int = 0,
     val visibility: TileVisibility = TileVisibility.FACE_UP,
     val identity: TileIdentity? = null,

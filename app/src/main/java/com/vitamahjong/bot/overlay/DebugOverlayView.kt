@@ -58,7 +58,7 @@ class DebugOverlayView(context: Context) : View(context) {
                 tile.isSelectable -> selectablePaint
                 else -> blockedPaint
             }
-            canvas.drawRect(tile.bounds, paint)
+            canvas.drawRect(tile.bounds.toAndroidRect(), paint)
 
             val label = when {
                 tile.visibility == TileVisibility.FACE_DOWN -> "HID"
@@ -74,8 +74,8 @@ class DebugOverlayView(context: Context) : View(context) {
         }
 
         snap.legalMoves.firstOrNull()?.let { best ->
-            canvas.drawRect(best.first.bounds, bestMovePaint)
-            canvas.drawRect(best.second.bounds, bestMovePaint)
+            canvas.drawRect(best.first.bounds.toAndroidRect(), bestMovePaint)
+            canvas.drawRect(best.second.bounds.toAndroidRect(), bestMovePaint)
             canvas.drawLine(
                 best.first.centerX.toFloat(),
                 best.first.centerY.toFloat(),

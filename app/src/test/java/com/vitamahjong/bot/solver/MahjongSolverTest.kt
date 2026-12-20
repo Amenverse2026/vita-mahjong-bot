@@ -1,7 +1,7 @@
 package com.vitamahjong.bot.solver
 
-import android.graphics.Rect
 import com.vitamahjong.bot.model.DetectedTile
+import com.vitamahjong.bot.model.TileBounds
 import com.vitamahjong.bot.model.TileIdentity
 import com.vitamahjong.bot.model.TileSuit
 import com.vitamahjong.bot.model.TileVisibility
@@ -19,14 +19,14 @@ class MahjongSolverTest {
     fun solverPrioritizesUncoveringLowerTileOverFlatMove() {
         val coveredTile = DetectedTile(
             id = 1,
-            bounds = Rect(100, 100, 180, 200),
+            bounds = TileBounds(100, 100, 180, 200),
             layer = 0,
             isCovered = true,
             isSelectable = false
         )
         val topA1 = DetectedTile(
             id = 2,
-            bounds = Rect(95, 95, 175, 195),
+            bounds = TileBounds(95, 95, 175, 195),
             layer = 1,
             visibility = TileVisibility.FACE_UP,
             identity = TileIdentity(TileSuit.DRAGON, "中", "DRAGON_RED"),
@@ -35,7 +35,7 @@ class MahjongSolverTest {
         )
         val topA2 = DetectedTile(
             id = 3,
-            bounds = Rect(300, 100, 380, 200),
+            bounds = TileBounds(300, 100, 380, 200),
             layer = 1,
             visibility = TileVisibility.FACE_UP,
             identity = TileIdentity(TileSuit.DRAGON, "中", "DRAGON_RED"),
@@ -45,7 +45,7 @@ class MahjongSolverTest {
 
         val flatB1 = DetectedTile(
             id = 4,
-            bounds = Rect(100, 400, 180, 500),
+            bounds = TileBounds(100, 400, 180, 500),
             layer = 0,
             visibility = TileVisibility.FACE_UP,
             identity = TileIdentity(TileSuit.WIND, "東", "WIND_EAST"),
@@ -54,7 +54,7 @@ class MahjongSolverTest {
         )
         val flatB2 = DetectedTile(
             id = 5,
-            bounds = Rect(300, 400, 380, 500),
+            bounds = TileBounds(300, 400, 380, 500),
             layer = 0,
             visibility = TileVisibility.FACE_UP,
             identity = TileIdentity(TileSuit.WIND, "東", "WIND_EAST"),
@@ -78,7 +78,7 @@ class MahjongSolverTest {
         val memory = BoardMemory()
         val tile = DetectedTile(
             id = 10,
-            bounds = Rect(200, 300, 280, 400),
+            bounds = TileBounds(200, 300, 280, 400),
             layer = 0,
             visibility = TileVisibility.FACE_UP,
             identity = TileIdentity(TileSuit.CHARACTER, "5萬", "CHAR_5"),
