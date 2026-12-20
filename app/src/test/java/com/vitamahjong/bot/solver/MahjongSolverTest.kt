@@ -7,7 +7,9 @@ import com.vitamahjong.bot.model.TileSignature
 import com.vitamahjong.bot.model.TileSuit
 import com.vitamahjong.bot.model.TileVisibility
 import com.vitamahjong.bot.vision.BoardMemory
+import com.vitamahjong.bot.vision.TileFaceStats
 import com.vitamahjong.bot.vision.TileVisualMatcher
+import com.vitamahjong.bot.vision.VisualTileState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -137,6 +139,36 @@ class MahjongSolverTest {
         memory.resetForNewLevel()
         assertEquals(0, memory.size())
         assertEquals(0, memory.getFailedRevealAttempts(hidden))
+    }
+
+    @Test
+    fun dimmedBlockedTileIsNotMistakenForFaceDownHidden() {
+        val boardBrightRef = 238.0
+        val freeTile = TileFaceStats(
+            avgBrightness = 222.0,
+            avgSaturation = 22.0,
+            bgBrightness = 238.0,
+            bgSaturation = 14.0,
+            ivoryRatio = 0.72
+        )
+        val dimmedBlockedTile = TileFaceStats(
+            avgBrightness = 158.0,
+            avgSaturation = 20.0,
+            bgBrightness = 172.0,
+            bgSaturation = 15.0,
+            ivoryRatio = 0.05
+        )
+        val coloredFaceDownBack = TileFaceStats(
+            avgBrightness = 140.0,
+            avgSaturation = 135.0,
+            bgBrightness = 160.0,
+            bgSaturation = 120.0,
+            ivoryRatio = 0.0
+        )
+
+        assertEquals(VisualTileState.FREE_FACE_UP, TileVisualMatcher.classifyTileState(freeTile, boardBrightRef))
+        assertEquals(VisualTileState.DIMMED_BLOCKED, TileVisualMatcher.classifyTileState(dimmedBlockedTile, boardBrightRef))
+        assertEquals(VisualTileState.FACE_DOWN_HIDDEN, TileVisualMatcher.classifyTileState(coloredFaceDownBack, boardBrightRef))
     }
 
     private fun unitSignature(sign: Float): TileSignature {
