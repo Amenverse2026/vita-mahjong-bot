@@ -3,9 +3,9 @@ package com.vitamahjong.bot.vision
 import android.graphics.Bitmap
 import com.vitamahjong.bot.model.DetectedTile
 import com.vitamahjong.bot.model.TileBounds
+import com.vitamahjong.bot.model.TileSignature
 import com.vitamahjong.bot.model.TileVisibility
 import org.opencv.android.Utils
-import org.opencv.core.Core
 import org.opencv.core.Mat
 import org.opencv.core.MatOfPoint
 import org.opencv.core.MatOfPoint2f
@@ -20,8 +20,8 @@ class TileDetector {
     data class RawTileCandidate(
         val bounds: TileBounds,
         val visibility: TileVisibility,
-        val brightness: Double,
-        val visualHash: Long
+        val visualHash: Long,
+        val signature: TileSignature?
     )
 
     fun detectTiles(screenBitmap: Bitmap): List<DetectedTile> {
@@ -29,7 +29,6 @@ class TileDetector {
         val height = screenBitmap.height
         if (width <= 0 || height <= 0) return emptyList()
 
-        // Playable board region (excludes top HUD and bottom Hint/Shuffle/Undo bar)
         val roiTop = (height * 0.11f).toInt()
         val roiBottom = (height * 0.85f).toInt()
         val roiHeight = roiBottom - roiTop
@@ -92,38 +91,37 @@ class TileDetector {
                 bounding.y + bounding.height + roiTop
             )
 
-            // Deduplicate near-identical overlapping contours
             val isDuplicate = rawCandidates.any { existing ->
                 iou(existing.bounds, absRect) > 0.72f
             }
             if (isDuplicate) continue
 
-            val tilePatch = gray.submat(
-                bounding.y.coerceIn(0, gray.rows() - 1),
-                (bounding.y + bounding.height).coerceIn(1, gray.rows()),
-                bounding.x.coerceIn(0, gray.cols() - 1),
-                (bounding.x + bounding.width).coerceIn(1, gray.cols())
-            )
-            val meanVal = Core.mean(tilePatch).`val`[0]
-            val visibility = if (meanVal < 138.0) {
-                TileVisibility.FACE_DOWN
-            } else {
-                TileVisibility.FACE_UP
-            }
-            val dHash = computeDHash(tilePatch)
-            tilePatch.release()
+            val y0 = bounding.y.coerceIn(0, gray.rows() - 1)
+            val y1 = (bounding.y + bounding.height).coerceIn(y0 + 1, gray.rows())
+            val x0 = bounding.x.coerceIn(0, gray.cols() - 1)
+            val x1 = (bounding.x + bounding.width).coerceIn(x0 + 1, gray.cols())
+
+            val rgbaPatch = boardMat.submat(y0, y1, x0, x1)
+            val grayPatch = gray.submat(y0, y1, x0, x1)
+
+            val isFaceDown = TileVisualMatcher.isLikelyFaceDown(rgbaPatch)
+            val visibility = if (isFaceDown) TileVisibility.FACE_DOWN else TileVisibility.FACE_UP
+            val signature = if (isFaceDown) null else TileVisualMatcher.extractSignature(rgbaPatch)
+            val dHash = computeDHash(grayPatch)
+
+            rgbaPatch.release()
+            grayPatch.release()
 
             rawCandidates.add(
                 RawTileCandidate(
                     bounds = absRect,
                     visibility = visibility,
-                    brightness = meanVal,
-                    visualHash = dHash
+                    visualHash = dHash,
+                    signature = signature
                 )
             )
         }
 
-        // Release OpenCV Mats
         fullMat.release()
         boardMat.release()
         gray.release()
@@ -137,10 +135,6 @@ class TileDetector {
         return analyzeGeometryAndSelectability(rawCandidates)
     }
 
-    /**
-     * Determines overlap (covered by upper tile) and left/right side blocking.
-     * Selection rule: Not covered && (Left open || Right open).
-     */
     private fun analyzeGeometryAndSelectability(
         candidates: List<RawTileCandidate>
     ): List<DetectedTile> {
@@ -149,7 +143,6 @@ class TileDetector {
         val medianW = candidates.map { it.bounds.width() }.sorted()[candidates.size / 2].toFloat()
         val medianH = candidates.map { it.bounds.height() }.sorted()[candidates.size / 2].toFloat()
 
-        // First pass: estimate covered tiles.
         val coveredFlags = BooleanArray(candidates.size)
         val layerEstimates = IntArray(candidates.size)
 
@@ -176,7 +169,6 @@ class TileDetector {
             }
         }
 
-        // Second pass: left/right blocking among non-covered tiles at the same layer
         return candidates.mapIndexed { idx, c ->
             val rect = c.bounds
             var leftBlocked = false
@@ -213,15 +205,16 @@ class TileDetector {
                 leftBlocked = leftBlocked,
                 rightBlocked = rightBlocked,
                 isSelectable = isSelectable,
-                visualHash = c.visualHash
+                visualHash = c.visualHash,
+                signature = c.signature
             )
         }
     }
 
     private fun computeDHash(tileGray: Mat): Long {
         if (tileGray.rows() < 8 || tileGray.cols() < 8) return 0L
-        val insetX = (tileGray.cols() * 0.14).toInt().coerceAtLeast(1)
-        val insetY = (tileGray.rows() * 0.14).toInt().coerceAtLeast(1)
+        val insetX = (tileGray.cols() * 0.16).toInt().coerceAtLeast(1)
+        val insetY = (tileGray.rows() * 0.15).toInt().coerceAtLeast(1)
         val inner = tileGray.submat(
             insetY,
             (tileGray.rows() - insetY).coerceAtLeast(insetY + 1),
