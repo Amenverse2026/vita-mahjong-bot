@@ -19,7 +19,7 @@ class TileDetector {
 
     data class RawTileCandidate(
         val bounds: TileBounds,
-        val visibility: TileVisibility,
+        val stats: TileFaceStats?,
         val visualHash: Long,
         val signature: TileSignature?
     )
@@ -104,9 +104,8 @@ class TileDetector {
             val rgbaPatch = boardMat.submat(y0, y1, x0, x1)
             val grayPatch = gray.submat(y0, y1, x0, x1)
 
-            val isFaceDown = TileVisualMatcher.isLikelyFaceDown(rgbaPatch)
-            val visibility = if (isFaceDown) TileVisibility.FACE_DOWN else TileVisibility.FACE_UP
-            val signature = if (isFaceDown) null else TileVisualMatcher.extractSignature(rgbaPatch)
+            val stats = TileVisualMatcher.computeFaceStats(rgbaPatch)
+            val signature = TileVisualMatcher.extractSignature(rgbaPatch)
             val dHash = computeDHash(grayPatch)
 
             rgbaPatch.release()
@@ -115,7 +114,7 @@ class TileDetector {
             rawCandidates.add(
                 RawTileCandidate(
                     bounds = absRect,
-                    visibility = visibility,
+                    stats = stats,
                     visualHash = dHash,
                     signature = signature
                 )
@@ -142,6 +141,17 @@ class TileDetector {
 
         val medianW = candidates.map { it.bounds.width() }.sorted()[candidates.size / 2].toFloat()
         val medianH = candidates.map { it.bounds.height() }.sorted()[candidates.size / 2].toFloat()
+
+        val faceUpBgBrightnesses = candidates
+            .mapNotNull { it.stats }
+            .filter { it.bgSaturation <= 65.0 && it.avgSaturation <= 95.0 }
+            .map { it.bgBrightness }
+            .sorted()
+        val boardBrightRef = if (faceUpBgBrightnesses.isNotEmpty()) {
+            faceUpBgBrightnesses[(faceUpBgBrightnesses.size * 0.90).toInt().coerceIn(0, faceUpBgBrightnesses.lastIndex)]
+        } else {
+            0.0
+        }
 
         val coveredFlags = BooleanArray(candidates.size)
         val layerEstimates = IntArray(candidates.size)
@@ -193,20 +203,33 @@ class TileDetector {
                 }
             }
 
+            val visualState = if (c.stats != null) {
+                TileVisualMatcher.classifyTileState(c.stats, boardBrightRef)
+            } else {
+                VisualTileState.FREE_FACE_UP
+            }
+
             val isCovered = coveredFlags[idx]
-            val isSelectable = !isCovered && (!leftBlocked || !rightBlocked)
+            val isDimmed = visualState == VisualTileState.DIMMED_BLOCKED
+            val visibility = if (visualState == VisualTileState.FACE_DOWN_HIDDEN) {
+                TileVisibility.FACE_DOWN
+            } else {
+                TileVisibility.FACE_UP
+            }
+
+            val isSelectable = !isCovered && !isDimmed && (!leftBlocked || !rightBlocked)
 
             DetectedTile(
                 id = idx + 1,
                 bounds = rect,
                 layer = layerEstimates[idx],
-                visibility = c.visibility,
-                isCovered = isCovered,
+                visibility = visibility,
+                isCovered = isCovered || isDimmed,
                 leftBlocked = leftBlocked,
                 rightBlocked = rightBlocked,
                 isSelectable = isSelectable,
                 visualHash = c.visualHash,
-                signature = c.signature
+                signature = if (visibility == TileVisibility.FACE_UP) c.signature else null
             )
         }
     }
