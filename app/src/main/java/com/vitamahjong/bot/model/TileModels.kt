@@ -15,6 +15,23 @@ data class TileBounds(
     fun toAndroidRect(): Rect = Rect(left, top, right, bottom)
 }
 
+class TileSignature(
+    val grayPatch: FloatArray,
+    val colorPatch: FloatArray,
+    val hsvHist: FloatArray
+) {
+    companion object {
+        const val GRAY_W = 24
+        const val GRAY_H = 32
+        const val COLOR_W = 12
+        const val COLOR_H = 16
+        const val H_BINS = 24
+        const val S_BINS = 12
+        const val V_BINS = 12
+        const val HIST_SIZE = H_BINS + S_BINS + V_BINS
+    }
+}
+
 enum class TileSuit {
     CHARACTER,
     BAMBOO,
@@ -39,6 +56,7 @@ enum class BotStatus {
     PLAYING,
     PAUSED,
     STOPPED,
+    WAITING_FOR_AD,
     WAITING_FOR_USER,
     LEVEL_COMPLETED,
     ERROR
@@ -47,7 +65,8 @@ enum class BotStatus {
 data class TileIdentity(
     val suit: TileSuit,
     val label: String,
-    val matchGroupKey: String
+    val matchGroupKey: String,
+    val isOcrVerified: Boolean = false
 )
 
 data class DetectedTile(
@@ -61,7 +80,8 @@ data class DetectedTile(
     val leftBlocked: Boolean = false,
     val rightBlocked: Boolean = false,
     val isSelectable: Boolean = false,
-    val visualHash: Long = 0L
+    val visualHash: Long = 0L,
+    val signature: TileSignature? = null
 ) {
     val centerX: Int get() = bounds.centerX()
     val centerY: Int get() = bounds.centerY()
@@ -71,7 +91,8 @@ data class TileMove(
     val first: DetectedTile,
     val second: DetectedTile,
     val score: Double,
-    val reason: String
+    val reason: String,
+    val matchConfidence: Float = 1.0f
 )
 
 data class BoardSnapshot(
@@ -95,11 +116,20 @@ data class BotRuntimeState(
 data class BotSettings(
     val tapDurationMs: Long = 55L,
     val delayBetweenMovesMs: Long = 450L,
-    val hiddenTileRevealDelayMs: Long = 350L,
+    val hiddenTileRevealDelayMs: Long = 450L,
     val recognitionConfidenceThreshold: Float = 0.72f,
+    val matchScoreThreshold: Float = 0.82f,
     val autoHintEnabled: Boolean = true,
     val autoShuffleEnabled: Boolean = true,
     val autoUndoEnabled: Boolean = false,
+    val shuffleTriggersAd: Boolean = true,
+    val adWaitTimeoutSeconds: Int = 60,
+    val hintButtonX: Float = 0.50f,
+    val hintButtonY: Float = 0.91f,
+    val shuffleButtonX: Float = 0.24f,
+    val shuffleButtonY: Float = 0.91f,
+    val undoButtonX: Float = 0.76f,
+    val undoButtonY: Float = 0.91f,
     val debugOverlayEnabled: Boolean = true,
     val maxRetriesPerMove: Int = 3,
     val stopWhenLevelCompleted: Boolean = true,
