@@ -6,9 +6,12 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.vitamahjong.bot.model.DetectedTile
 import com.vitamahjong.bot.model.TileIdentity
+import com.vitamahjong.bot.model.TileSignature
 import com.vitamahjong.bot.model.TileSuit
 import com.vitamahjong.bot.model.TileVisibility
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.opencv.android.Utils
+import org.opencv.core.Mat
 import kotlin.coroutines.resume
 
 class TileClassifier {
@@ -22,7 +25,8 @@ class TileClassifier {
                 identity = TileIdentity(
                     suit = TileSuit.UNKNOWN,
                     label = "HIDDEN",
-                    matchGroupKey = "HIDDEN"
+                    matchGroupKey = "HIDDEN",
+                    isOcrVerified = false
                 ),
                 confidence = 1.0f
             )
@@ -34,23 +38,38 @@ class TileClassifier {
         val safeHeight = tile.bounds.height().coerceIn(1, screenBitmap.height - safeTop)
 
         val crop = Bitmap.createBitmap(screenBitmap, safeLeft, safeTop, safeWidth, safeHeight)
+        val signature = tile.signature ?: extractSignatureFromBitmap(crop)
         val recognizedText = recognizeText(crop)
         crop.recycle()
 
         val mapped = mapTextToIdentity(recognizedText)
         if (mapped != null) {
-            return tile.copy(identity = mapped, confidence = 0.88f)
+            return tile.copy(
+                identity = mapped,
+                confidence = 0.90f,
+                signature = signature
+            )
         }
 
-        val hashBucket = "HASH_${tile.visualHash.toString(16)}"
+        val hashLabel = if (signature != null) "VIS" else "H${tile.visualHash.toString(16).take(4)}"
         return tile.copy(
             identity = TileIdentity(
                 suit = TileSuit.UNKNOWN,
-                label = hashBucket.take(10),
-                matchGroupKey = hashBucket
+                label = hashLabel,
+                matchGroupKey = "HASH_${tile.visualHash.toString(16)}",
+                isOcrVerified = false
             ),
-            confidence = 0.75f
+            confidence = if (signature != null) 0.85f else 0.70f,
+            signature = signature
         )
+    }
+
+    fun extractSignatureFromBitmap(crop: Bitmap): TileSignature? {
+        val mat = Mat()
+        Utils.bitmapToMat(crop, mat)
+        val sig = TileVisualMatcher.extractSignature(mat)
+        mat.release()
+        return sig
     }
 
     private suspend fun recognizeText(bitmap: Bitmap): String =
@@ -77,7 +96,7 @@ class TileClassifier {
             "北" to "WIND_NORTH"
         )
         winds.entries.firstOrNull { normalized.contains(it.key) }?.let {
-            return TileIdentity(TileSuit.WIND, it.key, it.value)
+            return TileIdentity(TileSuit.WIND, it.key, it.value, isOcrVerified = true)
         }
 
         val dragons = mapOf(
@@ -87,7 +106,7 @@ class TileClassifier {
             "白" to "DRAGON_WHITE"
         )
         dragons.entries.firstOrNull { normalized.contains(it.key) }?.let {
-            return TileIdentity(TileSuit.DRAGON, it.key, it.value)
+            return TileIdentity(TileSuit.DRAGON, it.key, it.value, isOcrVerified = true)
         }
 
         val chineseNums = mapOf(
@@ -96,13 +115,13 @@ class TileClassifier {
         )
         for ((ch, num) in chineseNums) {
             if (normalized.contains(ch)) {
-                return TileIdentity(TileSuit.CHARACTER, "${num}萬", "CHAR_$num")
+                return TileIdentity(TileSuit.CHARACTER, "${num}萬", "CHAR_$num", isOcrVerified = true)
             }
         }
 
         val digit = normalized.firstOrNull { it in '1'..'9' }
         if (digit != null) {
-            return TileIdentity(TileSuit.CHARACTER, "${digit}萬", "CHAR_$digit")
+            return TileIdentity(TileSuit.CHARACTER, "${digit}萬", "CHAR_$digit", isOcrVerified = true)
         }
 
         return null
